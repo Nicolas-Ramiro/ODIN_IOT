@@ -1,0 +1,202 @@
+[
+    {
+        "id": "odin_tab",
+        "type": "tab",
+        "label": "ODIN Dashboard",
+        "disabled": false,
+        "info": "Fluxo de monitoramento orbital"
+    },
+    {
+        "id": "ts_in",
+        "type": "http request",
+        "z": "odin_tab",
+        "name": "Get ThingSpeak ODIN",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "https://api.thingspeak.com/channels/3401185/feeds.json?api_key=AXEHP9OHBEELI985&results=1",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 170,
+        "y": 120,
+        "wires": [
+            [
+                "proc_odin"
+            ]
+        ]
+    },
+    {
+        "id": "timer_odin",
+        "type": "inject",
+        "z": "odin_tab",
+        "name": "A cada 20s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "20",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 60,
+        "wires": [
+            [
+                "ts_in"
+            ]
+        ]
+    },
+    {
+        "id": "proc_odin",
+        "type": "function",
+        "z": "odin_tab",
+        "name": "Processar ODIN",
+        "func": "if (!msg.payload.feeds || msg.payload.feeds.length === 0) {\n    return null;\n}\n\nconst feed = msg.payload.feeds[0];\nconst dist = parseFloat(feed.field1) || 0;\nconst over = parseInt(feed.field2) || 0;\nconst stat = parseInt(feed.field3) || 0;\n\nconst msgDist = { payload: dist };\nconst msgOver = { payload: over };\nconst msgStat = { payload: stat };\n\n// Lógica de Alerta (Baseada no Zelo)\nlet statusText = \"\";\nlet color = \"white\";\n\nif (stat === 1) {\n    statusText = \"🚨 EMERGÊNCIA: Colisão iminente detectada!\";\n    color = \"red\";\n} else if (over === 1) {\n    statusText = \"⚠️ ATENÇÃO: Override manual ativado.\";\n    color = \"orange\";\n} else {\n    statusText = \"✅ Rota livre. Operação normal.\";\n    color = \"green\";\n}\n\nconst msgStatus = { payload: statusText, color: color };\n\nreturn [msgDist, msgOver, msgStat, msgStatus];",
+        "outputs": 4,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 120,
+        "wires": [
+            [
+                "gauge_dist"
+            ],
+            [
+                "text_over"
+            ],
+            [
+                "text_stat"
+            ],
+            [
+                "ui_status",
+                "debug_odin"
+            ]
+        ]
+    },
+    {
+        "id": "gauge_dist",
+        "type": "ui_gauge",
+        "z": "odin_tab",
+        "name": "",
+        "group": "odin_group",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "gtype": "gage",
+        "title": "Distância (km)",
+        "label": "Detrito",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "400",
+        "colors": [
+            "#ca3838",
+            "#e6e600",
+            "#00b500"
+        ],
+        "seg1": "50",
+        "seg2": "150",
+        "diff": false,
+        "className": "",
+        "x": 670,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "ui_status",
+        "type": "ui_text",
+        "z": "odin_tab",
+        "group": "odin_group",
+        "order": 4,
+        "width": 6,
+        "height": 2,
+        "name": "",
+        "label": "Status O.D.I.N.:",
+        "format": "<div style='color:{{msg.color}}; font-weight:bold;'>{{msg.payload}}</div>",
+        "layout": "col-center",
+        "className": "",
+        "x": 670,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "debug_odin",
+        "type": "debug",
+        "z": "odin_tab",
+        "name": "Log ODIN",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 640,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "text_over",
+        "type": "ui_text",
+        "z": "odin_tab",
+        "group": "odin_group",
+        "order": 2,
+        "name": "",
+        "label": "Override Manual:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 670,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "text_stat",
+        "type": "ui_text",
+        "z": "odin_tab",
+        "group": "odin_group",
+        "order": 3,
+        "name": "",
+        "label": "Código Status:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 670,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "odin_group",
+        "type": "ui_group",
+        "name": "Monitoramento Orbital",
+        "tab": "odin_ui_tab",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "odin_ui_tab",
+        "type": "ui_tab",
+        "name": "ODIN Dashboard",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "1ec8bc9f3eb52871",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]
